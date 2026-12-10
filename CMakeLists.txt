@@ -6,6 +6,7 @@ add_executable(Node src/main.c
 
 add_library(log SHARED vendor/log/log.c)
 
+set_property(TARGET Node PROPERTY C_STANDARD 23)
 target_include_directories(log PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/vendor/log")
 target_compile_options(Node PRIVATE -Wall -Wextra -Wpedantic -fsanitize=address,undefined)
 target_link_options(Node PRIVATE -fsanitize=address,undefined)
