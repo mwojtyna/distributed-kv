@@ -28,7 +28,7 @@ int main(int argc, const char* argv[]) {
     }
     log_debug("Socket created");
 
-    if (bind(sock_fd, addrinfo->ai_addr, 32) == -1) {
+    if (bind(sock_fd, addrinfo->ai_addr, addrinfo->ai_addrlen) == -1) {
         log_error("Failed to bind address to socket: %s", strerror(errno));
         return 1;
     }
