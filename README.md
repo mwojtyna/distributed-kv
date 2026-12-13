@@ -2,23 +2,23 @@
 
 ## Core design
 
-- Replication: leaderless replication using quorum reads and writes, with read-repair for stale reads. Prefer
+- **Replication**: leaderless replication using quorum reads and writes, with read-repair for stale reads. Prefer
   consistency to availability (error when quorum is not satisfied, instead of hinted handoff).
 
-- Partitioning: a consistent hashing ring with virtual nodes. Each key is stored on the next K distinct nodes clockwise
-  (its "preference list").
+- **Partitioning**: a consistent hashing ring with virtual nodes. Each key is stored on the next K distinct nodes
+  clockwise (its "preference list").
 
-- Membership: start with a static config in memory, later move to a custom config file.
+- **Membership**: start with a static config in memory, later move to a custom config file.
 
-- Storage: an in-memory hash table per node. Stretch goal: an append-only log for persistence.
+- **Storage**: an in-memory hash table per node. Stretch goal: an append-only log for persistence.
 
-- Concurrency: a single-threaded epoll/poll loop on TCP sockets.
+- **Concurrency**: a single-threaded epoll/poll loop on TCP sockets.
 
-- Client: CLI client for interfacing with the system.
+- **Client**: CLI client for interfacing with the system.
 
-- Language: C++, shared library for protocol parsing.
+- **Language**: C++, shared library for protocol parsing.
 
-- References: https://www.beej.us/guide/bgnet/pdf/bgnet_a4_c_2.pdf, UNIX Network Programming book, Designing
+- **References**: https://www.beej.us/guide/bgnet/pdf/bgnet_a4_c_2.pdf, UNIX Network Programming book, Designing
   Data-Intensive Applications
 
 ## Protocol design
@@ -308,11 +308,25 @@ A `DEL` is a regular
 write: a tombstone competes with values under the same ordering, so a newer `PUT` replaces a tombstone and a newer `DEL`
 replaces a value.
 
-### Reading
+### Counting write acknowledgments (coordinator)
 
-The coordinator collects replies and selects the reply with the highest version, `NOT_FOUND` counts as `(0, 0)`.
+The coordinator counts a replica toward `W` only if it receives a `REPL_ACK` with `Status=OK` for that write. A
+`REPL_ACK`
+carrying an `ERR_*` status is a failed attempt and is not counted, exactly like a replica that never answers.
+Acknowledgments are counted per distinct replica, not per frame: a retry or a duplicate can make the same node send more
+than one `REPL_ACK` with the same Request ID, and the coordinator records at most one per node. When the coordinator is
+itself in the preference list, its own local apply counts as one acknowledgment. Once `W` distinct replicas have
+acknowledged, the coordinator replies `RET` with `Status=OK`. If `W` cannot be reached, because enough replicas returned
+errors or the timeout expired, it replies `RET` with `Status=ERR_NO_QUORUM`. A `REPL_ACK` whose Request ID matches no
+pending request, such as a late reply or a read-repair acknowledgment, is ignored.
 
-### Read repair
+### Reading (coordinator)
+
+The coordinator collects all replies and selects the reply with the highest version, `NOT_FOUND` counts as `(0, 0)`. If
+at least `R` replies cannot be collected, because enough replicas returned
+errors or the timeout expired, it replies `RET` with `Status=ERR_NO_QUORUM`.
+
+### Read repair (coordinator)
 
 For every replica whose reply version is lower than the winner's, the coordinator sends a `REPL_PUT` (or `REPL_DEL` if
 the winner is a tombstone) with the winner's `Timestamp` and Write ID as the Request ID. Repair is fire-and-forget: the
