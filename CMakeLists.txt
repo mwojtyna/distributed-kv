@@ -1,13 +1,23 @@
 cmake_minimum_required(VERSION 4.0.0)
-project(distributed-kv VERSION 0.1.0 LANGUAGES C)
+project(distributed-kv VERSION 0.1.0 LANGUAGES C CXX)
 
-add_executable(Node src/main.c
-        src/config.h)
+include(FetchContent)
 
-add_library(log SHARED vendor/log/log.c)
+set(SPDLOG_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
+set(SPDLOG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(SPDLOG_BUILD_BENCH OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+        spdlog
+        GIT_REPOSITORY https://github.com/gabime/spdlog.git
+        GIT_TAG v1.17.0
+        GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(spdlog)
 
-set_property(TARGET Node PROPERTY C_STANDARD 23)
-target_include_directories(log PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/vendor/log")
-target_compile_options(Node PRIVATE -Wall -Wextra -Wpedantic -fsanitize=address,undefined)
-target_link_options(Node PRIVATE -fsanitize=address,undefined)
-target_link_libraries(Node PRIVATE log)
+add_executable(node src/node/main.cpp
+        src/config.hpp)
+
+set_property(TARGET node PROPERTY CXX_STANDARD 23)
+target_compile_options(node PRIVATE -Wall -Wextra -Wpedantic -fsanitize=address,undefined)
+target_link_options(node PRIVATE -fsanitize=address,undefined)
+target_link_libraries(node PRIVATE spdlog::spdlog)

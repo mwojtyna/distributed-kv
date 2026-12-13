@@ -1,52 +1,57 @@
-#include "log.h"
+#include <spdlog/spdlog.h>
 
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netdb.h>
 #include <string.h>
 
-static const char* PORT = "6700";
 static constexpr size_t BUF_SIZE = 1024;
 
-int main(int argc, const char* argv[]) {
-    struct addrinfo hints = {};
+int main(int argc, char* argv[]) {
+    const char* port = "6700";
+    if (argc == 2) {
+        port = argv[1];
+    }
+
+    spdlog::set_level(spdlog::level::level_enum::debug);
+
+    addrinfo hints = {};
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_DGRAM;
     hints.ai_protocol = IPPROTO_UDP;
     hints.ai_flags = AI_PASSIVE;
-    struct addrinfo* addrinfo;
-    int status;
-    if ((status = getaddrinfo("localhost", PORT, &hints, &addrinfo)) != 0) {
-        log_error("Failed to setup socket address: %s", gai_strerror(status));
+    addrinfo* addrinfo;
+    if (int status; (status = getaddrinfo("localhost", port, &hints, &addrinfo)) != 0) {
+        spdlog::error("Failed to setup socket address: {}", gai_strerror(status));
         return 1;
     }
 
     const int sock_fd = socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (sock_fd == -1) {
-        log_error("Failed to create socket: %s", strerror(errno));
+        spdlog::error("Failed to create socket: {}", strerror(errno));
         return 1;
     }
-    log_debug("Socket created");
+    spdlog::debug("Socket created");
 
     if (bind(sock_fd, addrinfo->ai_addr, addrinfo->ai_addrlen) == -1) {
-        log_error("Failed to bind address to socket: %s", strerror(errno));
+        spdlog::error("Failed to bind address to socket: {}", strerror(errno));
         return 1;
     }
-    log_debug("Bound address to socket: localhost:%s", PORT);
+    spdlog::debug("Bound address to socket: localhost:{}", port);
     freeaddrinfo(addrinfo);
 
     uint8_t buf[BUF_SIZE];
     ssize_t bytes_read;
-    struct sockaddr fromaddr = {};
+    sockaddr fromaddr = {};
     socklen_t addrlen = sizeof fromaddr;
     while ((bytes_read = recvfrom(sock_fd, &buf, BUF_SIZE, 0, &fromaddr, &addrlen)) > 0) {
         char stringaddr[16]; // 16 = 3 digits * 4 octets + 3 dot separators + \0
         inet_ntop(AF_INET, fromaddr.sa_data, stringaddr, sizeof(stringaddr));
-        log_debug("Read %d bytes from %s", bytes_read, stringaddr);
+        spdlog::debug("Read {} bytes from {}", bytes_read, stringaddr);
     }
 
     if (bytes_read == -1) {
-        log_error("Error while reading from socket: %s", strerror(errno));
+        spdlog::error("Error while reading from socket: {}", strerror(errno));
         return 1;
     }
 
