@@ -15,7 +15,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(spdlog)
 
 add_executable(node src/node/main.cpp
-        src/config.hpp)
+        src/node/config.hpp)
 
 set_property(TARGET node PROPERTY CXX_STANDARD 23)
 target_compile_options(node PRIVATE -Wall -Wextra -Wpedantic -fsanitize=address,undefined)
