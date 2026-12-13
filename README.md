@@ -180,7 +180,7 @@ Request ID generated using UUIDv4.
 ### Write ID (128 bits) - only for `REPL_ACK`
 
 Request ID that stored the value. Required for conflict resolution during read repair. Used together with `timestamp` as
-the version of the stored writea - see [Write versions](#write-versions).
+the version of the stored write - see [Write versions](#write-versions).
 
 ### Timestamp (64 bits)
 
@@ -206,8 +206,6 @@ Key/Value content.
 | 0x05  | ERR_UNKNOWN     | An unknown error occurred.                            | RET, REPL_ACK |
 
 ## Example sequence diagrams
-
-### Insert value
 
 ### Insert value
 
