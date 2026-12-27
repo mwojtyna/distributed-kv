@@ -1,8 +1,10 @@
 #ifndef DECODING_HPP
 #define DECODING_HPP
+
+#include <boost/uuid/uuid.hpp>
+
 #include <cstdint>
 #include <expected>
-#include <string>
 #include <vector>
 
 namespace protolib {
@@ -27,6 +29,8 @@ public:
     template <size_t LengthFieldSize>
         requires(LengthFieldSize >= 1 and LengthFieldSize <= 8)
     std::expected<std::vector<uint8_t>, DecodingError> read_variable_length_bytes();
+
+    std::expected<boost::uuids::uuid, DecodingError> read_uuid_v4();
 
 private:
     const std::vector<uint8_t>& m_Buf;

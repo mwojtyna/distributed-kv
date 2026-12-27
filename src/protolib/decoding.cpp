@@ -1,7 +1,5 @@
 #include "decoding.hpp"
 
-#include <expected>
-
 namespace protolib {
 PacketDecoder::PacketDecoder(const std::vector<uint8_t>& p_Buf) : m_Buf(p_Buf) {}
 
@@ -36,5 +34,20 @@ std::expected<uint64_t, PacketDecoder::DecodingError> PacketDecoder::read_u64() 
     m_Cursor += 8;
 
     return out;
+}
+
+std::expected<boost::uuids::uuid, PacketDecoder::DecodingError> PacketDecoder::read_uuid_v4() {
+    constexpr uint8_t UUID_SIZE = 16;
+    if (m_Buf.size() - m_Cursor < UUID_SIZE) {
+        return std::unexpected(DecodingError::OutOfRange);
+    }
+
+    uint8_t uuid_raw[UUID_SIZE];
+    for (uint8_t i = 0; i < UUID_SIZE; i++) {
+        uuid_raw[i] = m_Buf[m_Cursor + i];
+    }
+    m_Cursor += UUID_SIZE;
+
+    return boost::uuids::uuid(uuid_raw);
 }
 } // namespace protolib

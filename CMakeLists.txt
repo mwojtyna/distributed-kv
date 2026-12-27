@@ -12,24 +12,35 @@ FetchContent_Declare(
         GIT_REPOSITORY https://github.com/gabime/spdlog.git
         GIT_TAG v1.17.0
         GIT_SHALLOW TRUE
+        SYSTEM
 )
 FetchContent_MakeAvailable(spdlog)
+
+set(BOOST_INCLUDE_LIBRARIES uuid) # Configure only UUID and its dependencies, not all of Boost
+FetchContent_Declare(
+        Boost
+        URL https://github.com/boostorg/boost/releases/download/boost-1.93.0/boost-1.93.0-cmake.tar.xz
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        EXCLUDE_FROM_ALL
+        SYSTEM   # suppresses warnings from Boost headers
+)
+FetchContent_MakeAvailable(Boost)
 
 # 'protolib' target
 add_library(protolib SHARED
         src/protolib/decoding.cpp
         src/protolib/decoding.hpp
         src/protolib/decoding.tpp)
+target_include_directories(protolib PUBLIC src/protolib)
 target_compile_options(protolib PRIVATE -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
 target_link_options(protolib PRIVATE -fsanitize=address,undefined)
-target_link_libraries(protolib PRIVATE spdlog::spdlog)
-target_include_directories(protolib PUBLIC src/protolib)
+target_link_libraries(protolib PRIVATE spdlog::spdlog Boost::uuid)
 
 # 'node' target
 add_executable(node src/node/main.cpp
         src/node/config.hpp)
 target_compile_options(node PRIVATE -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
 target_link_options(node PRIVATE -fsanitize=address,undefined)
-target_link_libraries(node PRIVATE spdlog::spdlog protolib)
+target_link_libraries(node PRIVATE spdlog::spdlog protolib Boost::uuid)
 
 set_property(TARGET node protolib PROPERTY CXX_STANDARD 23)
