@@ -1,3 +1,5 @@
+#include "decoding.hpp"
+
 #include <spdlog/spdlog.h>
 
 #include <arpa/inet.h>
@@ -45,7 +47,7 @@ int main(int argc, char* argv[]) {
         spdlog::error("Failed to start listening for connections on socket: {}", strerror(errno));
         return 1;
     }
-    spdlog::debug("Listening for connections");
+    spdlog::info("Listening for connections...");
 
     sockaddr_in fromaddr{};
     socklen_t addrlen = sizeof fromaddr;

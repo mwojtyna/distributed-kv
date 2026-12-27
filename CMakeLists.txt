@@ -3,6 +3,7 @@ project(distributed-kv VERSION 0.1.0 LANGUAGES C CXX)
 
 include(FetchContent)
 
+# libraries
 set(SPDLOG_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
 set(SPDLOG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(SPDLOG_BUILD_BENCH OFF CACHE BOOL "" FORCE)
@@ -14,10 +15,21 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(spdlog)
 
+# 'protolib' target
+add_library(protolib SHARED
+        src/protolib/decoding.cpp
+        src/protolib/decoding.hpp
+        src/protolib/decoding.tpp)
+target_compile_options(protolib PRIVATE -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
+target_link_options(protolib PRIVATE -fsanitize=address,undefined)
+target_link_libraries(protolib PRIVATE spdlog::spdlog)
+target_include_directories(protolib PUBLIC src/protolib)
+
+# 'node' target
 add_executable(node src/node/main.cpp
         src/node/config.hpp)
-
-set_property(TARGET node PROPERTY CXX_STANDARD 23)
-target_compile_options(node PRIVATE -Wall -Wextra -Wpedantic -fsanitize=address,undefined)
+target_compile_options(node PRIVATE -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
 target_link_options(node PRIVATE -fsanitize=address,undefined)
-target_link_libraries(node PRIVATE spdlog::spdlog)
+target_link_libraries(node PRIVATE spdlog::spdlog protolib)
+
+set_property(TARGET node protolib PROPERTY CXX_STANDARD 23)

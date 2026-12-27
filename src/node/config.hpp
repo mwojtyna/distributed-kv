@@ -1,6 +1,6 @@
-#ifndef CONFIG_H
-#define CONFIG_H
+#ifndef CONFIG_HPP
+#define CONFIG_HPP
 
 #define NODES_COUNT 10
 
-#endif // CONFIG_H
+#endif // CONFIG_HPP
