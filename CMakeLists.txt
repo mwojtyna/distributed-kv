@@ -40,7 +40,8 @@ set(COMMON_LINK_OPTIONS -fsanitize=address,undefined)
 add_library(protolib SHARED
         src/protolib/decoding.cpp
         src/protolib/decoding.hpp
-        src/protolib/decoding.tpp)
+        src/protolib/decoding.tpp
+        src/protolib/packets.hpp)
 target_include_directories(protolib PUBLIC src/protolib)
 target_compile_options(protolib PRIVATE ${COMMON_COMPILE_OPTIONS})
 target_link_options(protolib PRIVATE ${COMMON_LINK_OPTIONS})

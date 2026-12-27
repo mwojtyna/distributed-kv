@@ -186,13 +186,21 @@ the version of the stored write - see [Write versions](#write-versions).
 
 Milliseconds since UNIX epoch.
 
-### Key/Value length (16 bits)
+### Key length (8 bits)
 
-Length of the key/value field in bytes. Empty key is not valid, but an empty value is.
+Length of the key field in bytes. Empty key is not valid.
 
-### Key/Value (length given in `Key/Value length` field)
+### Key
 
-Key/Value content.
+Key content. Must be a valid string.
+
+### Value length (16 bits)
+
+Length of the value field in bytes. Empty value is valid.
+
+### Value
+
+Value content. Can be any binary sequence of data. It's up to the application to enforce the value schema.
 
 ### Status (8 bits)
 
