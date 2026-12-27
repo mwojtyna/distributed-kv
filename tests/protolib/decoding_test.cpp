@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 using protolib::PacketDecoder;
@@ -135,77 +136,23 @@ TEST(ReadU64Test, InsufficientBytesReturnsOutOfRange) {
 
 // --- read_variable_length_bytes ---
 
-TEST(ReadVariableLengthBytesTest, LengthFieldSize1Success) {
-    const std::vector<uint8_t> buf{0x03, 'a', 'b', 'c'};
-    PacketDecoder decoder(buf);
+TEST(ReadVariableLengthBytesTest, LengthFieldSizeSuccess) {
+    const std::vector<uint8_t> payload{0xDE, 0xAD, 0xBE};
 
-    const auto res = decoder.read_variable_length_bytes<1>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{'a', 'b', 'c'}));
-}
+    auto check = [&]<size_t LengthFieldSize>() {
+        std::vector<uint8_t> buf(LengthFieldSize - 1, 0x00);
+        buf.push_back(static_cast<uint8_t>(payload.size()));
+        buf.insert(buf.end(), payload.begin(), payload.end());
 
-TEST(ReadVariableLengthBytesTest, LengthFieldSize2Success) {
-    const std::vector<uint8_t> buf{0x00, 0x04, 0xDE, 0xAD, 0xBE, 0xEF};
-    PacketDecoder decoder(buf);
+        PacketDecoder decoder(buf);
+        const auto res = decoder.read_variable_length_bytes<LengthFieldSize>();
+        ASSERT_TRUE(res.has_value()) << "LengthFieldSize = " << LengthFieldSize;
+        EXPECT_EQ(*res, payload) << "LengthFieldSize = " << LengthFieldSize;
+    };
 
-    const auto res = decoder.read_variable_length_bytes<2>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0xDE, 0xAD, 0xBE, 0xEF}));
-}
-
-TEST(ReadVariableLengthBytesTest, LengthFieldSize3Success) {
-    const std::vector<uint8_t> buf{0x00, 0x00, 0x02, 0xAA, 0xBB};
-    PacketDecoder decoder(buf);
-
-    const auto res = decoder.read_variable_length_bytes<3>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0xAA, 0xBB}));
-}
-
-TEST(ReadVariableLengthBytesTest, LengthFieldSize4Success) {
-    const std::vector<uint8_t> buf{0x00, 0x00, 0x00, 0x02, 0x11, 0x22};
-    PacketDecoder decoder(buf);
-
-    const auto res = decoder.read_variable_length_bytes<4>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0x11, 0x22}));
-}
-
-TEST(ReadVariableLengthBytesTest, LengthFieldSize5Success) {
-    const std::vector<uint8_t> buf{0x00, 0x00, 0x00, 0x00, 0x02, 0x33, 0x44};
-    PacketDecoder decoder(buf);
-
-    const auto res = decoder.read_variable_length_bytes<5>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0x33, 0x44}));
-}
-
-TEST(ReadVariableLengthBytesTest, LengthFieldSize6Success) {
-    const std::vector<uint8_t> buf{0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x55, 0x66};
-    PacketDecoder decoder(buf);
-
-    const auto res = decoder.read_variable_length_bytes<6>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0x55, 0x66}));
-}
-
-TEST(ReadVariableLengthBytesTest, LengthFieldSize7Success) {
-    const std::vector<uint8_t> buf{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x77, 0x88};
-    PacketDecoder decoder(buf);
-
-    const auto res = decoder.read_variable_length_bytes<7>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0x77, 0x88}));
-}
-
-TEST(ReadVariableLengthBytesTest, LengthFieldSize8Success) {
-    const std::vector<uint8_t> buf{0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-                                   0x00, 0x03, 0x01, 0x02, 0x03};
-    PacketDecoder decoder(buf);
-
-    const auto res = decoder.read_variable_length_bytes<8>();
-    ASSERT_TRUE(res.has_value());
-    EXPECT_EQ(*res, (std::vector<uint8_t>{0x01, 0x02, 0x03}));
+    [&]<size_t... Is>(std::index_sequence<Is...>) {
+        (check.operator()<Is + 1>(), ...);
+    }(std::make_index_sequence<8>());
 }
 
 TEST(ReadVariableLengthBytesTest, ZeroLengthAndSequentialRead) {
