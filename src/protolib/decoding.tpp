@@ -38,8 +38,8 @@ PacketDecoder::read_variable_length_bytes() {
         return std::unexpected(DecodingError::OutOfRange);
     }
 
-    const auto begin = m_Buf.begin() + dataStart;
-    const auto end = begin + fieldSize;
+    const auto begin = m_Buf.begin() + static_cast<ptrdiff_t>(dataStart);
+    const auto end = begin + static_cast<ptrdiff_t>(fieldSize);
     std::vector<uint8_t> out(begin, end);
 
     m_Cursor = dataStart + static_cast<size_t>(fieldSize);

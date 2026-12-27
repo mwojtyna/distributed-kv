@@ -26,21 +26,40 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Boost)
 
+FetchContent_Declare(
+        googletest
+        URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
+        SYSTEM
+)
+FetchContent_MakeAvailable(googletest)
+
+set(COMMON_COMPILE_OPTIONS -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
+set(COMMON_LINK_OPTIONS -fsanitize=address,undefined)
+
 # 'protolib' target
 add_library(protolib SHARED
         src/protolib/decoding.cpp
         src/protolib/decoding.hpp
         src/protolib/decoding.tpp)
 target_include_directories(protolib PUBLIC src/protolib)
-target_compile_options(protolib PRIVATE -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
-target_link_options(protolib PRIVATE -fsanitize=address,undefined)
+target_compile_options(protolib PRIVATE ${COMMON_COMPILE_OPTIONS})
+target_link_options(protolib PRIVATE ${COMMON_LINK_OPTIONS})
 target_link_libraries(protolib PRIVATE spdlog::spdlog Boost::uuid)
 
 # 'node' target
 add_executable(node src/node/main.cpp
         src/node/config.hpp)
-target_compile_options(node PRIVATE -Wall -Wextra -Wpedantic -Wsign-conversion -fsanitize=address,undefined)
-target_link_options(node PRIVATE -fsanitize=address,undefined)
+target_compile_options(node PRIVATE ${COMMON_COMPILE_OPTIONS})
+target_link_options(node PRIVATE ${COMMON_LINK_OPTIONS})
 target_link_libraries(node PRIVATE spdlog::spdlog protolib Boost::uuid)
 
-set_property(TARGET node protolib PROPERTY CXX_STANDARD 23)
+# testing
+enable_testing()
+add_executable(tests tests/protolib/decoding_test.cpp)
+target_compile_options(tests PRIVATE ${COMMON_COMPILE_OPTIONS})
+target_link_options(tests PRIVATE ${COMMON_LINK_OPTIONS})
+target_link_libraries(tests PRIVATE protolib GTest::gtest_main Boost::uuid)
+include(GoogleTest)
+gtest_discover_tests(tests)
+
+set_property(TARGET node protolib tests PROPERTY CXX_STANDARD 23)
