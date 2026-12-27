@@ -3,7 +3,6 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <utility>
 #include <vector>
 
 using protolib::PacketDecoder;
@@ -136,23 +135,40 @@ TEST(ReadU64Test, InsufficientBytesReturnsOutOfRange) {
 
 // --- read_variable_length_bytes ---
 
-TEST(ReadVariableLengthBytesTest, LengthFieldSizeSuccess) {
+template <typename _>
+class ReadVariableLengthBytesTest : public testing::Test {};
+class ReadVariableLengthBytesTestNameGenerator {
+public:
+    template <typename _>
+    static std::string GetName(const int i) {
+        return std::format("LengthFieldSize={}", i + 1);
+    }
+};
+
+template <class Sequence>
+struct MakeLengthFieldSizes;
+
+template <size_t... Is>
+struct MakeLengthFieldSizes<std::index_sequence<Is...>> {
+    using type = testing::Types<std::integral_constant<size_t, Is + 1>...>;
+};
+
+using LengthFieldSizes = MakeLengthFieldSizes<std::make_index_sequence<8>>::type;
+
+TYPED_TEST_SUITE(ReadVariableLengthBytesTest, LengthFieldSizes,
+                 ReadVariableLengthBytesTestNameGenerator);
+TYPED_TEST(ReadVariableLengthBytesTest, LengthFieldSizeSuccess) {
+    constexpr size_t LengthFieldSize = TypeParam::value;
     const std::vector<uint8_t> payload{0xDE, 0xAD, 0xBE};
 
-    auto check = [&]<size_t LengthFieldSize>() {
-        std::vector<uint8_t> buf(LengthFieldSize - 1, 0x00);
-        buf.push_back(static_cast<uint8_t>(payload.size()));
-        buf.insert(buf.end(), payload.begin(), payload.end());
+    std::vector<uint8_t> buf(LengthFieldSize - 1, 0x00);
+    buf.push_back(static_cast<uint8_t>(payload.size()));
+    buf.insert_range(buf.end(), payload);
 
-        PacketDecoder decoder(buf);
-        const auto res = decoder.read_variable_length_bytes<LengthFieldSize>();
-        ASSERT_TRUE(res.has_value()) << "LengthFieldSize = " << LengthFieldSize;
-        EXPECT_EQ(*res, payload) << "LengthFieldSize = " << LengthFieldSize;
-    };
-
-    [&]<size_t... Is>(std::index_sequence<Is...>) {
-        (check.operator()<Is + 1>(), ...);
-    }(std::make_index_sequence<8>());
+    PacketDecoder decoder(buf);
+    const auto res = decoder.read_variable_length_bytes<LengthFieldSize>();
+    ASSERT_TRUE(res.has_value()) << "LengthFieldSize = " << LengthFieldSize;
+    EXPECT_EQ(*res, payload) << "LengthFieldSize = " << LengthFieldSize;
 }
 
 TEST(ReadVariableLengthBytesTest, ZeroLengthAndSequentialRead) {
